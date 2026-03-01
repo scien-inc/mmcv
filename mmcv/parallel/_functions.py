@@ -6,6 +6,13 @@ from torch import Tensor
 from torch.nn.parallel._functions import _get_stream
 
 
+def _to_torch_device(device):
+    """Convert int GPU id to torch.device for PyTorch 2.x compatibility."""
+    if isinstance(device, int):
+        return torch.device('cuda', device)
+    return device
+
+
 def scatter(input: Union[List, Tensor],
             devices: List,
             streams: Optional[List] = None) -> Union[List, Tensor]:
@@ -72,7 +79,7 @@ class Scatter:
         streams = None
         if input_device == -1 and target_gpus != [-1]:
             # Perform CPU to GPU copies in a background stream
-            streams = [_get_stream(device) for device in target_gpus]
+            streams = [_get_stream(_to_torch_device(device)) for device in target_gpus]
 
         outputs = scatter(input, target_gpus, streams)
         # Synchronize with the copy stream
